@@ -114,7 +114,9 @@ bt.BluetoothSetServiceState.argtypes = [
 bt.BluetoothSetServiceState.restype = wintypes.DWORD
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 
+ERROR_INSUFFICIENT_BUFFER = 122
 ERROR_MORE_DATA = 234
+ERROR_NO_MORE_ITEMS = 259
 
 
 # SetupAPI's own codes (0xE00002xx) aren't known to FormatMessage.
@@ -226,16 +228,11 @@ def serial_ports() -> list[tuple[str, str]]:
 
 
 def bthenum_nodes(service: uuid.UUID, dev: BLUETOOTH_DEVICE_INFO) -> list[str]:
-    """Return pnputil's blocks for BTHENUM devnodes of this service+device."""
-    try:
-        out = subprocess.run(["pnputil", "/enum-devices", "/bus", "BTHENUM"],
-                             capture_output=True, text=True, errors="replace").stdout
-    except FileNotFoundError:
-        return ["(pnputil unavailable)"]
-    needle_svc = "{" + str(service).lower() + "}"
-    needle_addr = f"{dev.Address:012x}"
-    blocks = [b.strip() for b in out.replace("\r", "").split("\n\n")]
-    return [b for b in blocks if needle_svc in b.lower() and needle_addr in b.lower()]
+    """Return the device instance IDs for this Bluetooth service and address."""
+    prefix = f"bthenum\\{{{service}}}"
+    address = f"{dev.Address:012x}"
+    return [inst for inst in device_instance_ids("BTHENUM")
+            if inst.lower().startswith(prefix) and address in inst.rsplit("\\", 1)[-1].lower()]
 
 
 def cmd_list(radio, _args) -> None:
@@ -262,7 +259,7 @@ def cmd_status(radio, args) -> None:
     nodes = bthenum_nodes(svc, dev)
     print(f"\nBTHENUM devnodes ({len(nodes)}):")
     for n in nodes:
-        print("  " + n.replace("\n", "\n  "))
+        print(f"  {n}")
     print("\nSerial ports (HKLM\\HARDWARE\\DEVICEMAP\\SERIALCOMM):")
     for port, driver in serial_ports() or [("(none)", "")]:
         print(f"  {port:8} {driver}")
@@ -312,6 +309,16 @@ class SP_DRVINFO_DATA_V2_W(ctypes.Structure):
                 ("DriverVersion", ctypes.c_ulonglong)]
 
 
+class SP_DRVINFO_DETAIL_DATA_W(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("InfDate", wintypes.FILETIME),
+                ("CompatIDsOffset", wintypes.DWORD), ("CompatIDsLength", wintypes.DWORD),
+                ("Reserved", ctypes.c_size_t), ("SectionName", wintypes.WCHAR * 256),
+                ("InfFileName", wintypes.WCHAR * 260), ("DrvDescription", wintypes.WCHAR * 256),
+                ("HardwareID", wintypes.WCHAR * 1)]
+
+
+DIGCF_ALLCLASSES = 0x00000004
+MAX_DEVICE_ID_LEN = 200
 DI_ENUMSINGLEINF = 0x00010000
 DI_FLAGSEX_ALLOWEXCLUDEDDRVS = 0x00000800
 SPDIT_CLASSDRIVER = 1
@@ -319,13 +326,21 @@ SPDRP_CLASSGUID = 0x08
 INVALID_HANDLE_VALUE = ctypes.c_void_p(-1).value
 GUID_DEVCLASS_PORTS = "{4D36E978-E325-11CE-BFC1-08002BE10318}"
 BTHSPP_INF = r"C:\Windows\INF\bthspp.inf"
-BTHSPP_DESC = "Standard Serial over Bluetooth link"
+BTHSPP_HARDWARE_ID = f"BTHENUM\\{{{SERVICE_ALIASES['spp']}}}"
 
 setupapi = ctypes.WinDLL("setupapi", use_last_error=True)
 newdev = ctypes.WinDLL("newdev", use_last_error=True)
 setupapi.SetupDiCreateDeviceInfoList.argtypes = [ctypes.c_void_p, wintypes.HWND]
 setupapi.SetupDiCreateDeviceInfoList.restype = ctypes.c_void_p
 setupapi.SetupDiDestroyDeviceInfoList.argtypes = [ctypes.c_void_p]
+setupapi.SetupDiGetClassDevsW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR, wintypes.HWND, wintypes.DWORD]
+setupapi.SetupDiGetClassDevsW.restype = ctypes.c_void_p
+setupapi.SetupDiEnumDeviceInfo.argtypes = [ctypes.c_void_p, wintypes.DWORD, ctypes.POINTER(SP_DEVINFO_DATA)]
+setupapi.SetupDiEnumDeviceInfo.restype = wintypes.BOOL
+setupapi.SetupDiGetDeviceInstanceIdW.argtypes = [
+    ctypes.c_void_p, ctypes.POINTER(SP_DEVINFO_DATA), wintypes.LPWSTR, wintypes.DWORD,
+    ctypes.POINTER(wintypes.DWORD)]
+setupapi.SetupDiGetDeviceInstanceIdW.restype = wintypes.BOOL
 setupapi.SetupDiOpenDeviceInfoW.argtypes = [
     ctypes.c_void_p, wintypes.LPCWSTR, wintypes.HWND, wintypes.DWORD, ctypes.POINTER(SP_DEVINFO_DATA)]
 setupapi.SetupDiOpenDeviceInfoW.restype = wintypes.BOOL
@@ -342,6 +357,10 @@ setupapi.SetupDiEnumDriverInfoW.argtypes = [
     ctypes.c_void_p, ctypes.POINTER(SP_DEVINFO_DATA), wintypes.DWORD, wintypes.DWORD,
     ctypes.POINTER(SP_DRVINFO_DATA_V2_W)]
 setupapi.SetupDiEnumDriverInfoW.restype = wintypes.BOOL
+setupapi.SetupDiGetDriverInfoDetailW.argtypes = [
+    ctypes.c_void_p, ctypes.POINTER(SP_DEVINFO_DATA), ctypes.POINTER(SP_DRVINFO_DATA_V2_W),
+    ctypes.POINTER(SP_DRVINFO_DETAIL_DATA_W), wintypes.DWORD, ctypes.POINTER(wintypes.DWORD)]
+setupapi.SetupDiGetDriverInfoDetailW.restype = wintypes.BOOL
 setupapi.SetupDiSetSelectedDriverW.argtypes = [
     ctypes.c_void_p, ctypes.POINTER(SP_DEVINFO_DATA), ctypes.POINTER(SP_DRVINFO_DATA_V2_W)]
 setupapi.SetupDiSetSelectedDriverW.restype = wintypes.BOOL
@@ -356,14 +375,47 @@ def check(ok, what: str) -> None:
         fail(f"{what} failed", ctypes.get_last_error())
 
 
+def device_instance_ids(enumerator: str) -> list[str]:
+    hset = setupapi.SetupDiGetClassDevsW(None, enumerator, None, DIGCF_ALLCLASSES)
+    check(hset and hset != INVALID_HANDLE_VALUE, "SetupDiGetClassDevs")
+    try:
+        ids = []
+        data = SP_DEVINFO_DATA(cbSize=ctypes.sizeof(SP_DEVINFO_DATA))
+        buf = ctypes.create_unicode_buffer(MAX_DEVICE_ID_LEN)
+        while setupapi.SetupDiEnumDeviceInfo(hset, len(ids), ctypes.byref(data)):
+            check(setupapi.SetupDiGetDeviceInstanceIdW(hset, ctypes.byref(data), buf, len(buf), None),
+                  "SetupDiGetDeviceInstanceId")
+            ids.append(buf.value)
+        err = ctypes.get_last_error()
+        if err != ERROR_NO_MORE_ITEMS:
+            fail("SetupDiEnumDeviceInfo failed", err)
+        return ids
+    finally:
+        setupapi.SetupDiDestroyDeviceInfoList(hset)
+
+
 def instance_id(svc: uuid.UUID, dev: BLUETOOTH_DEVICE_INFO) -> str:
     nodes = bthenum_nodes(svc, dev)
     if not nodes:
         fail(f"No BTHENUM devnode for {label(svc)} on {dev.szName}. Run 'enable' first.")
-    for line in nodes[0].splitlines():
-        if line.startswith("Instance ID:"):
-            return line.split(":", 1)[1].strip()
-    fail("Could not parse the devnode's instance ID from pnputil output.")
+    return nodes[0]
+
+
+def driver_hardware_id(hset, data, drv: SP_DRVINFO_DATA_V2_W) -> str:
+    required = wintypes.DWORD()
+    if not setupapi.SetupDiGetDriverInfoDetailW(hset, data, ctypes.byref(drv), None, 0, ctypes.byref(required)):
+        err = ctypes.get_last_error()
+        if err != ERROR_INSUFFICIENT_BUFFER:
+            fail("SetupDiGetDriverInfoDetail failed", err)
+
+    # HardwareID is the start of a variable-length list; the first string is the model's hardware ID.
+    size = max(required.value, ctypes.sizeof(SP_DRVINFO_DETAIL_DATA_W))
+    buf = ctypes.create_string_buffer(size)
+    detail = SP_DRVINFO_DETAIL_DATA_W.from_buffer(buf)
+    detail.cbSize = ctypes.sizeof(detail)
+    check(setupapi.SetupDiGetDriverInfoDetailW(hset, data, ctypes.byref(drv), ctypes.byref(detail), size, None),
+          "SetupDiGetDriverInfoDetail")
+    return ctypes.wstring_at(ctypes.addressof(detail) + SP_DRVINFO_DETAIL_DATA_W.HardwareID.offset)
 
 
 def cmd_bind(radio, args) -> None:
@@ -373,7 +425,7 @@ def cmd_bind(radio, args) -> None:
     svc = resolve_uuid(args.uuid)
     inst = instance_id(svc, dev)
     require_admin("Installing a driver")
-    print(f"Binding '{BTHSPP_DESC}' to\n  {inst}")
+    print(f"Binding the Bluetooth serial driver to\n  {inst}")
 
     hset = setupapi.SetupDiCreateDeviceInfoList(None, None)
     check(hset and hset != INVALID_HANDLE_VALUE, "SetupDiCreateDeviceInfoList")
@@ -399,14 +451,16 @@ def cmd_bind(radio, args) -> None:
               "SetupDiBuildDriverInfoList")
 
         drv = SP_DRVINFO_DATA_V2_W(cbSize=ctypes.sizeof(SP_DRVINFO_DATA_V2_W))
-        i, found = 0, False
+        i = 0
         while setupapi.SetupDiEnumDriverInfoW(hset, ctypes.byref(data), SPDIT_CLASSDRIVER, i, ctypes.byref(drv)):
-            if drv.Description == BTHSPP_DESC:
-                found = True
+            if driver_hardware_id(hset, ctypes.byref(data), drv).upper() == BTHSPP_HARDWARE_ID:
                 break
             i += 1
-        if not found:
-            fail(f"'{BTHSPP_DESC}' not found in {BTHSPP_INF}")
+        else:
+            err = ctypes.get_last_error()
+            if err != ERROR_NO_MORE_ITEMS:
+                fail("SetupDiEnumDriverInfo failed", err)
+            fail(f"Driver for {BTHSPP_HARDWARE_ID} not found in {BTHSPP_INF}")
         check(setupapi.SetupDiSetSelectedDriverW(hset, ctypes.byref(data), ctypes.byref(drv)),
               "SetupDiSetSelectedDriver")
 
@@ -447,7 +501,7 @@ def main() -> None:
                       ("status", "show service state, BTHENUM devnodes and COM ports"),
                       ("enable", "enable a service (admin)"),
                       ("disable", "disable a service (admin)"),
-                      ("bind", "force-install 'Standard Serial over Bluetooth link' on the service devnode (admin)"),
+                      ("bind", "force-install the Bluetooth serial driver on the service devnode (admin)"),
                       ("unbind", "remove the devnode so it comes back driverless (admin)")):
         sp = sub.add_parser(name, help=hlp)
         sp.add_argument("device", help="name substring or address")
