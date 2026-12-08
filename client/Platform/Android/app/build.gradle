@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-def sdlVersion = '3.2.26'
+def sdlVersion = '3.4.22'
 def sdlSource = providers.gradleProperty('sdlSourceDir').map { file(it) }
     .getOrElse(rootProject.layout.buildDirectory.dir("vendor/SDL-release-${sdlVersion}").get().asFile)
 

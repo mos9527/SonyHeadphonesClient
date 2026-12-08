@@ -19,6 +19,7 @@ FetchContent_Declare(
 )
 
 if (MDR_PLATFORM_OS STREQUAL "OHOS")
+    # The OpenHarmony backend (SDL PR #16281) is not in the 3.4 release series.
     FetchContent_Declare(
             SDL3
             GIT_REPOSITORY https://github.com/libsdl-org/SDL
@@ -28,7 +29,7 @@ else ()
     FetchContent_Declare(
             SDL3
             GIT_REPOSITORY https://github.com/libsdl-org/SDL
-            GIT_TAG release-3.2.26
+            GIT_TAG release-3.4.22
             GIT_SHALLOW TRUE
             PATCH_COMMAND
                 "${GIT_EXECUTABLE}" reset --hard

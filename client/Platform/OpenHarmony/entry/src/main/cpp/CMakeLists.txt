@@ -101,8 +101,7 @@ set_target_properties(Client_I18N PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VI
 set(MDR_PLATFORM_OS "OHOS")
 include("${SHC_ROOT}/contrib/CMakeLists.txt")
 
-# !! TODO SDL_DIALOG !!
-# 3.2.26 doesn't support these in OHOS yet.
+# OpenHarmony exports files through the system share panel instead of SDL dialogs.
 set(SDL_DIALOG OFF CACHE BOOL "" FORCE)
 
 set(SDL_STATIC OFF CACHE BOOL "" FORCE)
@@ -130,7 +129,7 @@ FetchContent_MakeAvailable(SDL3)
 set_property(TARGET SDL3-shared PROPERTY VERSION)
 set_property(TARGET SDL3-shared PROPERTY SOVERSION)
 if (NOT EXISTS "${sdl3_SOURCE_DIR}/src/core/openharmony/SDL_openharmony.c")
-    message(FATAL_ERROR "SDL sources must include OpenHarmony support from SDL PR #16281; do not reuse SDL 3.2 sources")
+    message(FATAL_ERROR "SDL sources must include the OpenHarmony backend (SDL PR #16281); use the revision pinned in contrib/CMakeLists.txt")
 endif ()
 
 find_package(Threads REQUIRED)

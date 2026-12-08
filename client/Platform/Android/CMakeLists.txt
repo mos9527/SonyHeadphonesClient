@@ -13,7 +13,7 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 include(FetchContent)
 FetchContent_Declare(SDL3
     GIT_REPOSITORY https://github.com/libsdl-org/SDL
-    GIT_TAG release-3.2.26
+    GIT_TAG release-3.4.22
     GIT_SHALLOW TRUE)
 set(MDR_BUILD_CLIENT OFF CACHE BOOL "" FORCE)
 set(MDR_BUILD_BT OFF CACHE BOOL "" FORCE)
@@ -29,8 +29,7 @@ add_subdirectory("${SHC_ROOT}/client/I18N" "${CMAKE_CURRENT_BINARY_DIR}/client-i
 set(SDL_STATIC OFF CACHE BOOL "" FORCE)
 set(SDL_SHARED ON CACHE BOOL "" FORCE)
 
-# !! TODO SDL_DIALOG !!
-# 3.2.26 doesn't support default filename yet.
+# Android exports files through the system Sharesheet instead of SDL dialogs.
 set(SDL_DIALOG OFF CACHE BOOL "" FORCE)
 
 set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
