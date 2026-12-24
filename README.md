@@ -99,7 +99,7 @@ The following locales are supported:
 | en | Default (English) | - |
 | sc | 简体中文/Simplified Chinese | [@mos9527](https://github.com/mos9527) |
 | tc | 繁体中文/Traditional Chinese | [@mos9527](https://github.com/mos9527) |
-| jp | 日本語/Japanese | TBD |
+| jp | 日本語/Japanese | [@tenma2066-tech](https://github.com/tenma2066-tech) |
 | kr | 한국어/Korean | TBD |
 
 Additionally, for the Desktop (non-Web) client, `--font <file-path>` optionally loads an external font instead of the default font selected for the locale.
