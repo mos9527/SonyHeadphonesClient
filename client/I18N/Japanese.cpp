@@ -130,8 +130,9 @@ namespace i18n
             ConnectionHelp,
             "LE Audio で接続している場合は BLE (GATT) を、それ以外の場合やよくわからない場合は Classic を選択してください。")
         _Def(Disclaimer, "本製品はソニーグループ株式会社とは無関係です。ご利用は自己責任でお願いします。")
-        _Def(AlertPrompt,
-             "この変更を適用する前に確認が必要です。続行すると、ヘッドホンが一時的に切断され、再接続される場合があります。")
+        _Def(
+            AlertPrompt,
+            "この変更を適用する前に確認が必要です。続行すると、ヘッドホンが一時的に切断され、再接続される場合があります。")
         _Def(AlertMessage, "メッセージ ID：{0}")
         _Def(Cancel, "キャンセル")
         _Def(Continue, "続行")
@@ -295,7 +296,8 @@ namespace i18n
         _Def(ProtocolDebugger, "プロトコルデバッガー")
         _Def(TriggerDisconnectError, "切断エラーを発生させる")
         _Def(ManualDisconnectError, "デバッグメニューから手動で切断エラーを発生させました")
-        _Def(DebuggerHelp, "注：詳しく調べるには、プロトコルデバッガーを使用してください。機器選択メニューから開けます。")
+        _Def(DebuggerHelp,
+             "注：詳しく調べるには、プロトコルデバッガーを使用してください。機器選択メニューから開けます。")
         _Def(PacketExport, "パケットのエクスポート：{0}")
         _Def(ExportLatest, "最新をエクスポート")
         _Def(ExportZip, "ZIP をエクスポート")
