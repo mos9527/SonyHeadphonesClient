@@ -249,6 +249,8 @@ namespace
             const auto& locale = **current;
             if (!locale.language)
                 continue;
+            if (SDL_strcasecmp(locale.language, "en") == 0)
+                break;
             if (SDL_strcasecmp(locale.language, "zh") == 0)
             {
                 const char* country = locale.country;
@@ -261,6 +263,8 @@ namespace
                 result = AppLocale::JAPANESE;
             else if (SDL_strcasecmp(locale.language, "ko") == 0)
                 result = AppLocale::KOREAN;
+            else if (SDL_strcasecmp(locale.language, "fr") == 0)
+                result = AppLocale::FRENCH;
         }
         SDL_free(locales);
         return result;
@@ -334,7 +338,7 @@ namespace
                 const auto locale = i18n::ParseLocale(argv[index]);
                 if (!locale)
                 {
-                    MDR_LOG("Invalid locale: {}. Expected default, sc, tc, jp, or kr.", argv[index]);
+                    MDR_LOG("Invalid locale: {}. Expected default, sc, tc, jp, kr, or fr.", argv[index]);
                     return false;
                 }
                 options.locale = *locale;

@@ -12,6 +12,7 @@ namespace i18n
             tables[static_cast<std::size_t>(AppLocale::TRADITIONAL_CHINESE)] = &kTraditionalChinese;
             tables[static_cast<std::size_t>(AppLocale::JAPANESE)] = &kJapanese;
             tables[static_cast<std::size_t>(AppLocale::KOREAN)] = &kKorean;
+            tables[static_cast<std::size_t>(AppLocale::FRENCH)] = &kFrench;
             return tables;
         }();
     }

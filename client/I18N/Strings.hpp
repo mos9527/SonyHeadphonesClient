@@ -12,6 +12,7 @@ enum class AppLocale
     TRADITIONAL_CHINESE,
     JAPANESE,
     KOREAN,
+    FRENCH,
     NUM_LOCALES,
 };
 
@@ -29,6 +30,8 @@ constexpr const char* format_as(AppLocale locale)
         return "日本語/Japanese";
     case AppLocale::KOREAN:
         return "한국어/Korean";
+    case AppLocale::FRENCH:
+        return "Français/French";
     case AppLocale::NUM_LOCALES:
         return "NUM_LOCALES";
     default:
@@ -36,10 +39,16 @@ constexpr const char* format_as(AppLocale locale)
     }
 }
 
+// The embedded Plex Sans covers these locales, no platform font is needed.
+constexpr bool IsCompatibleWithDefaultFont(AppLocale locale)
+{
+    return locale == AppLocale::DEFAULT || locale == AppLocale::FRENCH;
+}
+
 namespace i18n
 {
 
-    constexpr const char* kLocaleOptionString = "default , en, sc, tc, jp, kr";
+    constexpr const char* kLocaleOptionString = "default , en, sc, tc, jp, kr, fr";
     [[nodiscard]] constexpr std::optional<AppLocale> ParseLocale(std::string_view code)
     {
         if (code == "default" || code == "en")
@@ -52,6 +61,8 @@ namespace i18n
             return AppLocale::JAPANESE;
         if (code == "kr")
             return AppLocale::KOREAN;
+        if (code == "fr")
+            return AppLocale::FRENCH;
         return std::nullopt;
     }
 
@@ -411,6 +422,7 @@ namespace i18n
     extern const StringTable kTraditionalChinese;
     extern const StringTable kJapanese;
     extern const StringTable kKorean;
+    extern const StringTable kFrench;
 
     [[nodiscard]] const StringTable* GetStringTable(AppLocale locale);
     [[nodiscard]] const char* Translate(TextId id, AppLocale locale);

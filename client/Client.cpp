@@ -2966,7 +2966,7 @@ bool clientOnFrame(SDL_Window* window)
     {
         const bool useFontFallback = gFontFallbackData && gFontFallbackSize > 0;
         const AppLocale locale = gAppLocale;
-        if (!useFontFallback && locale == AppLocale::DEFAULT)
+        if (!useFontFallback && IsCompatibleWithDefaultFont(locale))
         {
             io.FontDefault = gEmbeddedFont;
             gPlatformFontLoaded = PrepareDefaultFontFallback();
@@ -3010,7 +3010,7 @@ bool clientOnFrame(SDL_Window* window)
                 MDR_LOG("Unable to load platform font: locale {}, face {}", locale, faceIndex);
             }
         }
-        if (gAppLocale != AppLocale::DEFAULT)
+        if (!IsCompatibleWithDefaultFont(gAppLocale))
         {
             // Without a usable font the localized UI would only render as '?'. Fall back to English,
             // which the embedded font always covers.
