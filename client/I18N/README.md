@@ -23,5 +23,6 @@ See also `tooling/i18n-check` for the validation guide.
   - For the **Web Client**, `getPreferredAppLocale` in `Platform/Emscripten/loader.js` should also be updated.
   - For the **Desktop Client**, `GetPreferredAppLocale` in `SDLMain.cpp` should also be updated.
   - Furthermore, `clientPlatformLocateFontBinary` implementations for **ALL** platforms should be updated as well.
+    - Not needed if the embedded Plex Sans covers the language: add the locale to `IsCompatibleWithDefaultFont` in `Strings.hpp` instead.
 
   Due to the scope of the changes, it's not recommended for one to introduce new locales. Instead, please consider submitting an Issue for project maintainers to add them for you.

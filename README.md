@@ -101,6 +101,7 @@ The following locales are supported:
 | tc | 繁体中文/Traditional Chinese | [@mos9527](https://github.com/mos9527) |
 | jp | 日本語/Japanese | [@tenma2066-tech](https://github.com/tenma2066-tech) |
 | kr | 한국어/Korean | TBD |
+| fr | Français/French | [@glime32](https://github.com/glime32) |
 
 Additionally, for the Desktop (non-Web) client, `--font <file-path>` optionally loads an external font instead of the default font selected for the locale.
 

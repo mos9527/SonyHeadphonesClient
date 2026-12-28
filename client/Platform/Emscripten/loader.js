@@ -19,7 +19,7 @@ let noticeTimer;
 
 function renderProgress() {
     const required = [resources.js, resources.wasm];
-    if (startupAppLocale > 0 && resources.font.state !== 'skipped') required.push(resources.font);
+    if (hasLocaleFont(startupAppLocale) && resources.font.state !== 'skipped') required.push(resources.font);
     const loaded = required.reduce((sum, resource) => sum + resource.loaded, 0);
     const known = required.every(resource => resource.total > 0);
     const total = required.reduce((sum, resource) => sum + resource.total, 0);
@@ -91,18 +91,24 @@ async function download(url, id, signal, resource = resources[id]) {
     }
 }
 
-const appLocales = Object.freeze(['en', 'sc', 'tc', 'jp', 'kr']);
+const appLocales = Object.freeze(['en', 'sc', 'tc', 'jp', 'kr', 'fr']);
+// Locales without a font here are covered by the embedded one.
+function hasLocaleFont(locale) {
+    return Boolean(globalThis.SonyHeadphonesClientConfig.fonts[appLocales[locale]]);
+}
 function getPreferredAppLocale() {
     const languages = navigator.languages?.length ? navigator.languages : [navigator.language];
     for (const tag of languages) {
         const locale = (tag || '').toLowerCase().replace(/_/g, '-');
         const language = locale.split('-')[0];
+        if (language === 'en') return 0;
         if (language === 'zh') {
             if (/(?:^|-)hans(?:-|$)/.test(locale)) return 1;
             return /(?:^|-)(?:hant|tw|hk|mo)(?:-|$)/.test(locale) ? 2 : 1;
         }
         if (language === 'ja') return 3;
         if (language === 'ko') return 4;
+        if (language === 'fr') return 5;
     }
     return 0;
 }
@@ -115,7 +121,7 @@ const platformFonts = globalThis.SonyHeadphonesClientFonts = {
     entries: new Map(),
     destroyed: false,
     load(locale) {
-        if (this.destroyed || !Number.isInteger(locale) || locale <= 0 || locale >= appLocales.length)
+        if (this.destroyed || !hasLocaleFont(locale))
             return Promise.resolve();
         const previous = this.entries.get(locale);
         if (previous) return previous.promise;
