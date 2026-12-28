@@ -15,6 +15,11 @@ set(mdr_test_targets mdr_replay_tests mdr_abi_tests)
 
 add_custom_target(mdr_tests DEPENDS ${mdr_test_targets})
 
+if (TARGET tooling_I18NGlyphCheck)
+    add_dependencies(mdr_tests tooling_I18NGlyphCheck)
+    add_test(NAME client-glyph-coverage COMMAND tooling_I18NGlyphCheck)
+endif ()
+
 foreach(test_target IN LISTS mdr_test_targets)
     add_custom_command(
         TARGET ${test_target}

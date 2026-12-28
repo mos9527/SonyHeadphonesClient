@@ -146,7 +146,7 @@ These apply to `libmdr`, `libmdr-bt`, their shared libraries and the `client`.
 #### Building
 | Option | Default | Description |
 | --- | --- | --- |
-| `MDR_BUILD_TESTING` | `ON` | Build and register the C ABI and [replay tests](./tests/) with CTest. Requires `MDR_BUILD_SHARED=ON`. |
+| `MDR_BUILD_TESTING` | `ON` | Register the C ABI and [replay tests](./tests/) with CTest. Native client builds also include [glyph coverage](./tooling/i18n-check/). Requires `MDR_BUILD_SHARED=ON`. |
 | `MDR_BUILD_SHARED` | Platform-dependent | Also build the `mdr_shared` target and, with `MDR_BUILD_BT=ON`, the `mdr-bt_shared` target. Outputs to `mdr-shared` and `mdr-bt-shared`. Defaults to `ON` where shared libraries are supported (i.e. **not** Emscripten). Required by the tests. |
 | `MDR_BUILD_CODEGEN` | `OFF` | Build [codegen](./tooling/codegen/) tools and targets, including `mdr_codegen` for all generated protocol and debugger files. Requires a native toolchain and LLVM/libclang. Leave `OFF` to use the checked-in generated sources. |
 | `MDR_BUILD_WITH_ASAN` | `OFF` | Build with AddressSanitizer enabled. |
@@ -214,7 +214,7 @@ cmake --build . --target mdr_tests
 ctest
 ```
 
-Expected output (with possibly more models, etc.):
+The example below shows the suite with `MDR_BUILD_CLIENT=OFF`. Native client builds also run `client-glyph-coverage`.
 
 ```bash
 PS D:\SonyHeadphonesClient\out\build\x64-MinSizeRel> ctest

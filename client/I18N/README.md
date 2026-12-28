@@ -2,7 +2,7 @@
 
 The reference Client App uses IDs to localize UI text, which are defined in `Strings.hpp`.
 
-See also `tooling/i18n-check` for the validation guide.
+See the [localization checker](../../tooling/i18n-check/) for translation and glyph coverage checks.
 
 ## Contribution Guide
 
@@ -22,7 +22,7 @@ See also `tooling/i18n-check` for the validation guide.
   - `enum class AppLocale`, `constexpr const char* format_as(AppLocale locale)`, `ParseLocale(std::string_view code)` and `kLocaleOptionString` must be updated accordingly.
   - For the **Web Client**, `getPreferredAppLocale` in `Platform/Emscripten/loader.js` should also be updated.
   - For the **Desktop Client**, `GetPreferredAppLocale` in `SDLMain.cpp` should also be updated.
-  - Furthermore, `clientPlatformLocateFontBinary` implementations for **ALL** platforms should be updated as well.
-    - Not needed if the embedded Plex Sans covers the language: add the locale to `IsCompatibleWithDefaultFont` in `Strings.hpp` instead.
+  - If the embedded Plex Sans covers the language, add the locale to `IsCompatibleWithDefaultFont` in `Strings.hpp` and run `cmake --build build --target check_i18n_glyphs` with a native client build.
+  - If the language needs a platform font, update `clientPlatformLocateFontBinary` on **all** platforms.
 
   Due to the scope of the changes, it's not recommended for one to introduce new locales. Instead, please consider submitting an Issue for project maintainers to add them for you.
